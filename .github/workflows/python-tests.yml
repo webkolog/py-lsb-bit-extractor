@@ -1,0 +1,57 @@
+name: Python Tests
+
+on:
+  push:
+    branches: [ main, master ]
+  pull_request:
+    branches: [ main, master ]
+
+jobs:
+  test:
+    runs-on: ubuntu-latest
+
+    strategy:
+      matrix:
+        python-version: ["3.9", "3.10", "3.11", "3.12"]
+
+    steps:
+      - name: Checkout repository
+        uses: actions/checkout@v4
+
+      - name: Set up Python ${{ matrix.python-version }}
+        uses: actions/setup-python@v5
+        with:
+          python-version: ${{ matrix.python-version }}
+
+      - name: Install dependencies
+        run: |
+          python -m pip install --upgrade pip
+          pip install Pillow pytest
+
+      - name: Run unit tests
+        run: pytest -v
+
+      - name: Smoke test CLI script
+        run: |
+          python - <<'EOF'
+          from PIL import Image
+          import subprocess, sys, shutil
+
+          img = Image.new("RGB", (4, 4), (10, 20, 30))
+          img.putpixel((0, 0), (11, 20, 30))  # LSB = 1
+          img.save("bird.jpeg")
+
+          try:
+              res = subprocess.run(
+                  [sys.executable, "py-lsb-bit-extractor.py"],
+                  capture_output=True,
+                  text=True,
+                  check=True,
+              )
+              print(res.stdout)
+              assert "Hidden bits:" in res.stdout
+          finally:
+              p = "bird.jpeg"
+              if shutil.os.path.exists(p):
+                  shutil.os.remove(p)
+          EOF
