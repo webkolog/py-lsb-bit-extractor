@@ -12,7 +12,7 @@ jobs:
 
     strategy:
       matrix:
-        python-version: ["3.9", "3.10", "3.11", "3.12"]
+        python-version: ["3.11", "3.12", "3.13", "3.14"]
 
     steps:
       - name: Checkout repository
@@ -34,12 +34,15 @@ jobs:
       - name: Smoke test CLI script
         run: |
           python - <<'EOF'
+          import os
+          import subprocess
+          import sys
           from PIL import Image
-          import subprocess, sys, shutil
 
+          img_path = "bird.jpeg"
           img = Image.new("RGB", (4, 4), (10, 20, 30))
-          img.putpixel((0, 0), (11, 20, 30))  # LSB = 1
-          img.save("bird.jpeg")
+          img.putpixel((0, 0), (11, 20, 30))
+          img.save(img_path)
 
           try:
               res = subprocess.run(
@@ -51,7 +54,6 @@ jobs:
               print(res.stdout)
               assert "Hidden bits:" in res.stdout
           finally:
-              p = "bird.jpeg"
-              if shutil.os.path.exists(p):
-                  shutil.os.remove(p)
+              if os.path.exists(img_path):
+                  os.remove(img_path)
           EOF
